@@ -1,0 +1,11 @@
+// Rattle formal contract: Capability subset enforcement for evolution bundles.
+// A candidate evolution bundle cannot escalate beyond host-granted capability bitmask.
+
+#[total]
+fn capability_subset_allowed(granted_mask: u64, requested_mask: u64) -> bool
+ensures {
+    result == ((requested_mask & !granted_mask) == 0)
+}
+{
+    (requested_mask & !granted_mask) == 0
+}

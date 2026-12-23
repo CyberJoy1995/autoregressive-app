@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  rust-workspace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run unit and 180-day evolution tests
+        run: cargo test --workspace -- --nocapture
+
+  rattle-spec-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Rattle and AnTT contract files are present
+        run: |
+          test -f kernel/rattle/migration_conservation.rtl
+          test -f kernel/rattle/interval_overlap.rtl
+          test -f kernel/rattle/capability_guard.rtl
+          test -f kernel/antt/Conservation.antt

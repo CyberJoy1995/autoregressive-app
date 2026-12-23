@@ -1,0 +1,76 @@
+// Rattle formal contract specification: per-project payment migration conservation
+// Target: Anthropic Rattle + AnTT offline verification environment (Linux x86-64)
+
+struct LegacyProject {
+    project_id: u64,
+    quoted_fen: u64,
+    paid_fen: u64,
+}
+
+enum DateOpt {
+    Unknown,
+    Known(u32), // YYYYMMDD
+}
+
+enum PaymentSource {
+    LegacyAggregate,
+    UserInput,
+}
+
+struct Payment {
+    project_id: u64,
+    amount_fen: u64,
+    received_at: DateOpt,
+    source: PaymentSource,
+}
+
+#[total]
+fn migrate_legacy_project(p: LegacyProject) -> Option<Payment>
+requires {
+    p.paid_fen <= p.quoted_fen
+}
+ensures {
+    match result {
+        None => p.paid_fen == 0,
+        Some(pay) =>
+            pay.project_id == p.project_id
+            && pay.amount_fen == p.paid_fen
+            && pay.amount_fen <= p.quoted_fen
+            && pay.received_at == DateOpt::Unknown
+            && pay.source == PaymentSource::LegacyAggregate
+    }
+}
+{
+    if p.paid_fen == 0 {
+        None
+    } else {
+        Some(Payment {
+            project_id: p.project_id,
+            amount_fen: p.paid_fen,
+            received_at: DateOpt::Unknown,
+            source: PaymentSource::LegacyAggregate,
+        })
+    }
+}
+
+#[total]
+fn record_payment_checked(quoted_fen: u64, current_paid_fen: u64, delta_fen: u64) -> Option<u64>
+requires {
+    current_paid_fen <= quoted_fen
+}
+ensures {
+    match result {
+        None => delta_fen == 0 || current_paid_fen + delta_fen > quoted_fen,
+        Some(next_paid) =>
+            delta_fen > 0
+            && next_paid == current_paid_fen + delta_fen
+            && next_paid <= quoted_fen
+    }
+}
+{
+    if delta_fen == 0 || delta_fen > quoted_fen - current_paid_fen {
+        None
+    } else {
+        Some(current_paid_fen + delta_fen)
+    }
+}

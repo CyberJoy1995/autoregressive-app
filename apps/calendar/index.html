@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>autoregressive-app · 本地 Rust 容器参考客户端</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#f5f5f7;color:#1d1d1f;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Microsoft YaHei UI",sans-serif}
+    .wrap{max-width:980px;margin:28px auto;padding:0 16px;display:flex;flex-direction:column;gap:16px}
+    .bar{background:#fff;border:1px solid #e5e5ea;border-radius:14px;padding:14px 18px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .card{background:#fff;border:1px solid #e5e5ea;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+    .btn{padding:8px 14px;border-radius:9px;border:1px solid #d1d1d6;background:#fff;cursor:pointer;font-size:13px;font-weight:600}
+    .btn.pri{background:#007aff;color:#fff;border-color:#007aff}
+    .mono{font-family:Menlo,Consolas,monospace;font-size:12px}
+    .item{padding:10px 12px;border-radius:10px;background:#f5f5f7;font-size:13px}
+    @media(max-width:720px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="bar">
+      <div>
+        <div style="font-size:16px;font-weight:700">autoregressive-app · 真实 Rust 自回归容器运行态</div>
+        <div id="meta" class="mono" style="color:#6e6e73;margin-top:3px">连接 http://127.0.0.1:8787 ...</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <button class="btn" onclick="post('/api/seed-freelancer')">1. 注入白天自由职业记录</button>
+        <button class="btn pri" onclick="post('/api/nightly')">2. 启动夜间自我回归</button>
+        <button class="btn" onclick="post('/api/rollback?rev=0')">无损回退至 rev 0</button>
+      </div>
+    </div>
+
+    <div id="proposal-box" class="card" style="display:none;border:2px solid #007aff"></div>
+
+    <div class="grid">
+      <div class="card">
+        <div style="font-weight:700">核心事实流 · 日程视图 (CoreEvent)</div>
+        <div id="events" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+      <div class="card">
+        <div style="font-weight:700">动态物化投影 · 项目与分期收款 (IVM)</div>
+        <div id="projects" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function refresh() {
+      const r = await fetch('/api/state');
+      const d = await r.json();
+      render(d);
+    }
+    async function post(url) {
+      const r = await fetch(url, { method: 'POST' });
+      const d = await r.json();
+      if (!r.ok) { alert('确定性守卫拦截：' + d.error); return; }
+      render(d);
+    }
+    function render(d) {
+      document.getElementById('meta').textContent =
+        `user=${d.user} · rev=${d.revision} (${d.label}) · view=${d.view} · 确定性操作 k=${d.deterministicOpsK} · 不可变事实数=${d.factCount}`;
+      const pbox = document.getElementById('proposal-box');
+      if (d.pendingProposal) {
+        pbox.style.display = 'flex';
+        pbox.innerHTML = `
+          <div style="font-weight:700;font-size:15px">晨间演进确认：${d.pendingProposal.label}</div>
+          <div style="font-size:13px;color:#424245">${d.pendingProposal.summary}</div>
+          <div class="mono" style="color:#196b5e">Proof: ${d.pendingProposal.proof} · J(Δ)=${d.pendingProposal.netBenefit}</div>
+          <div><button class="btn pri" onclick="post('/api/commit')">原子启用新版本</button></div>`;
+      } else {
+        pbox.style.display = 'none';
+      }
+      document.getElementById('events').innerHTML = d.events.map(e =>
+        `<div class="item"><div style="font-weight:600">${e.date} · ${e.title}</div><div style="color:#6e6e73;margin-top:3px">${e.note || '无备注'}</div></div>`
+      ).join('');
+      document.getElementById('projects').innerHTML = d.projects.length ? d.projects.map(p =>
+        `<div class="item">
+          <div style="font-weight:600">${p.client} · ${p.title}</div>
+          <div class="mono" style="margin-top:4px">合同 ¥${p.quotedFen/100} · 已收 ¥${p.paidFen/100} · 明细数 ${p.paymentCount}</div>
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <button class="btn pri" onclick="post('/api/pay?project=${p.id}&fen=200000')">记收款 +¥2,000</button>
+            <button class="btn" onclick="post('/api/pay?project=${p.id}&fen=9000000')">测试超额拦截</button>
+          </div>
+        </div>`
+      ).join('') : '<div style="color:#86868b;font-size:13px">尚未演化出项目实体。点击上方步骤 1 与步骤 2 体验。</div>';
+    }
+    refresh();
+  </script>
+</body>
+</html>

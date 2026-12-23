@@ -1,0 +1,31 @@
+// Rattle formal contract: RFC 5545 Section 3.6.1 half-open interval [start, end)
+// Adjacent intervals [16:00, 17:00) and [17:00, 18:00) do NOT overlap.
+
+struct TimeRange {
+    start_min: u32,
+    end_min: u32,
+}
+
+#[total]
+fn intervals_overlap(a: TimeRange, b: TimeRange) -> bool
+requires {
+    a.start_min < a.end_min && b.start_min < b.end_min
+}
+ensures {
+    result == (a.start_min < b.end_min && b.start_min < a.end_min)
+}
+{
+    a.start_min < b.end_min && b.start_min < a.end_min
+}
+
+#[total]
+fn travel_buffer_satisfied(a: TimeRange, b: TimeRange, travel_min: u32) -> bool
+requires {
+    a.start_min < a.end_min && b.start_min < b.end_min && a.end_min <= b.start_min
+}
+ensures {
+    result == (a.end_min + travel_min <= b.start_min)
+}
+{
+    b.start_min - a.end_min >= travel_min
+}

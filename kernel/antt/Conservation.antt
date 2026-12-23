@@ -1,0 +1,38 @@
+-- AnTT dependent-type lemma sketch for per-project observational conservation.
+-- Verifies that splitting single-field paidFen into Payment records preserves
+-- per-project totals and marks missing dates explicitly as Unknown.
+
+module Conservation where
+
+data DateOpt : Type where
+  Unknown : DateOpt
+  Known   : Nat -> DateOpt
+
+record LegacyProject : Type where
+  pid        : Nat
+  quotedFen  : Nat
+  paidFen    : Nat
+  validBound : paidFen <= quotedFen
+
+record Payment : Type where
+  pid        : Nat
+  amountFen  : Nat
+  receivedAt : DateOpt
+
+migrateOne : (p : LegacyProject) -> List Payment
+migrateOne p =
+  if p.paidFen == 0 then []
+  else [ Payment.mk p.pid p.paidFen Unknown ]
+
+sumFor : Nat -> List Payment -> Nat
+sumFor target [] = 0
+sumFor target (x :: xs) =
+  (if x.pid == target then x.amountFen else 0) + sumFor target xs
+
+-- Theorem 1: Per-project conservation holds across migration.
+theorem per_project_conservation :
+  (p : LegacyProject) -> sumFor p.pid (migrateOne p) == p.paidFen
+
+-- Theorem 2: Legacy migration never fabricates a concrete payment date.
+theorem preserves_unknown_date :
+  (p : LegacyProject) -> allUnknown (migrateOne p) == true

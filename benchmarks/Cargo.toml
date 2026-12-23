@@ -1,0 +1,11 @@
+[package]
+name = "ar-benchmarks"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+semantic-ir = { path = "../crates/semantic-ir" }
+fact-engine = { path = "../crates/fact-engine" }
+container = { path = "../crates/container" }
+evolution = { path = "../crates/evolution" }
